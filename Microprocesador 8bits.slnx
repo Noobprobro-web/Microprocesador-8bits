@@ -1,0 +1,7 @@
+<Solution>
+  <Configurations>
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Project Path="Microprocesador 8bits/Microprocesador 8bits.vcxproj" />
+</Solution>
