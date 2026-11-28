@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Interfaz visual interactiva para un microprocesador pipeline de 8 bits configurable. Visualiza registros, ALU, pipeline, memoria y flags en tiempo real.">
+    <title>μProcessor — Simulador de Microprocesador Pipeline</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- ═══════════════════════════════════════════════ -->
+    <!-- HEADER                                          -->
+    <!-- ═══════════════════════════════════════════════ -->
+    <header id="main-header">
+        <div class="header-left">
+            <div class="logo">
+                <div class="logo-icon">μ</div>
+                <div class="logo-text">
+                    <h1>μProcessor</h1>
+                    <span class="subtitle">Pipeline Simulator — <span id="header-word-size">8</span>-bit</span>
+                </div>
+            </div>
+        </div>
+        <div class="header-center">
+            <div class="control-bar" id="control-bar">
+                <button id="btn-reset" class="ctrl-btn" title="Reset (R)">
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2 8a6 6 0 1 1 1.76 4.24" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M2 4v4h4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    Reset
+                </button>
+                <button id="btn-step" class="ctrl-btn primary" title="Step (S)">
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M6 3l7 5-7 5V3z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M3 3v10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                    Step
+                </button>
+                <button id="btn-run" class="ctrl-btn success" title="Run (Space)">
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M4 3l10 5-10 5V3z" fill="currentColor"/></svg>
+                    Run
+                </button>
+                <button id="btn-pause" class="ctrl-btn warning hidden" title="Pause (Space)">
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="3" y="3" width="4" height="10" rx="1" fill="currentColor"/><rect x="9" y="3" width="4" height="10" rx="1" fill="currentColor"/></svg>
+                    Pause
+                </button>
+                <div class="speed-control">
+                    <label for="speed-slider">Velocidad</label>
+                    <input type="range" id="speed-slider" min="1" max="100" value="10">
+                    <span id="speed-value">10 Hz</span>
+                </div>
+            </div>
+        </div>
+        <div class="header-right">
+            <div class="stats-mini">
+                <div class="stat-item">
+                    <span class="stat-label">Ciclo</span>
+                    <span class="stat-value" id="stat-cycle">0</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Instr</span>
+                    <span class="stat-value" id="stat-instr">0</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">CPI</span>
+                    <span class="stat-value" id="stat-cpi">—</span>
+                </div>
+            </div>
+            <select id="program-select" title="Seleccionar programa">
+                <option value="fibonacci">Fibonacci</option>
+                <option value="semaforo">Semáforo</option>
+                <option value="compresor">Compresor PSI</option>
+                <option value="ambos">Ambos (Semáforo + Compresor)</option>
+                <option value="custom">Programa Custom</option>
+            </select>
+        </div>
+    </header>
+
+    <!-- ═══════════════════════════════════════════════ -->
+    <!-- MAIN DASHBOARD                                  -->
+    <!-- ═══════════════════════════════════════════════ -->
+    <main id="dashboard">
+        <!-- ── ROW 1: Pipeline Viewer ─────────────── -->
+        <section class="panel pipeline-panel" id="pipeline-panel">
+            <div class="panel-header">
+                <h2>Pipeline</h2>
+                <div class="pipeline-legend">
+                    <span class="legend-item"><span class="dot active"></span>Activo</span>
+                    <span class="legend-item"><span class="dot stall"></span>Stall</span>
+                    <span class="legend-item"><span class="dot flush"></span>Flush</span>
+                    <span class="legend-item"><span class="dot bubble"></span>Burbuja</span>
+                </div>
+            </div>
+            <div class="pipeline-stages" id="pipeline-stages">
+                <div class="pipeline-stage" id="stage-if" data-stage="IF">
+                    <div class="stage-header">IF</div>
+                    <div class="stage-content">
+                        <div class="stage-instr" id="if-instr">NOP</div>
+                        <div class="stage-detail" id="if-detail">PC: 0x00</div>
+                    </div>
+                    <div class="stage-status" id="if-status"></div>
+                </div>
+                <div class="pipeline-arrow">→</div>
+                <div class="pipeline-stage" id="stage-id" data-stage="ID">
+                    <div class="stage-header">ID</div>
+                    <div class="stage-content">
+                        <div class="stage-instr" id="id-instr">NOP</div>
+                        <div class="stage-detail" id="id-detail">—</div>
+                    </div>
+                    <div class="stage-status" id="id-status"></div>
+                </div>
+                <div class="pipeline-arrow">→</div>
+                <div class="pipeline-stage" id="stage-ex" data-stage="EX">
+                    <div class="stage-header">EX</div>
+                    <div class="stage-content">
+                        <div class="stage-instr" id="ex-instr">NOP</div>
+                        <div class="stage-detail" id="ex-detail">—</div>
+                    </div>
+                    <div class="stage-status" id="ex-status"></div>
+                </div>
+                <div class="pipeline-arrow">→</div>
+                <div class="pipeline-stage" id="stage-mem" data-stage="MEM">
+                    <div class="stage-header">MEM</div>
+                    <div class="stage-content">
+                        <div class="stage-instr" id="mem-instr">NOP</div>
+                        <div class="stage-detail" id="mem-detail">—</div>
+                    </div>
+                    <div class="stage-status" id="mem-status"></div>
+                </div>
+                <div class="pipeline-arrow">→</div>
+                <div class="pipeline-stage" id="stage-wb" data-stage="WB">
+                    <div class="stage-header">WB</div>
+                    <div class="stage-content">
+                        <div class="stage-instr" id="wb-instr">NOP</div>
+                        <div class="stage-detail" id="wb-detail">—</div>
+                    </div>
+                    <div class="stage-status" id="wb-status"></div>
+                </div>
+            </div>
+            <!-- Forwarding paths visualization -->
+            <div class="forwarding-display" id="forwarding-display">
+                <span class="fwd-indicator hidden" id="fwd-mem-ex">↩ MEM→EX</span>
+                <span class="fwd-indicator hidden" id="fwd-wb-ex">↩ WB→EX</span>
+                <span class="fwd-indicator hidden" id="fwd-flags">↩ FLAGS FWD</span>
+            </div>
+        </section>
+
+        <!-- ── ROW 2: Registers + Flags + ALU ────── -->
+        <div class="row-2">
+            <!-- Registers Panel -->
+            <section class="panel registers-panel" id="registers-panel">
+                <div class="panel-header">
+                    <h2>Registros</h2>
+                    <div class="format-toggle">
+                        <button class="fmt-btn active" data-format="hex">HEX</button>
+                        <button class="fmt-btn" data-format="dec">DEC</button>
+                        <button class="fmt-btn" data-format="bin">BIN</button>
+                    </div>
+                </div>
+                <div class="registers-grid" id="registers-grid">
+                    <!-- Generated by JS -->
+                </div>
+            </section>
+
+            <!-- Flags Panel -->
+            <section class="panel flags-panel" id="flags-panel">
+                <div class="panel-header">
+                    <h2>Flags</h2>
+                </div>
+                <div class="flags-grid" id="flags-grid">
+                    <div class="flag-item" id="flag-z" data-flag="Z">
+                        <div class="flag-led"></div>
+                        <div class="flag-name">Z</div>
+                        <div class="flag-desc">Zero</div>
+                    </div>
+                    <div class="flag-item" id="flag-c" data-flag="C">
+                        <div class="flag-led"></div>
+                        <div class="flag-name">C</div>
+                        <div class="flag-desc">Carry</div>
+                    </div>
+                    <div class="flag-item" id="flag-v" data-flag="V">
+                        <div class="flag-led"></div>
+                        <div class="flag-name">V</div>
+                        <div class="flag-desc">Overflow</div>
+                    </div>
+                    <div class="flag-item" id="flag-n" data-flag="N">
+                        <div class="flag-led"></div>
+                        <div class="flag-name">N</div>
+                        <div class="flag-desc">Negative</div>
+                    </div>
+                    <div class="flag-item" id="flag-h" data-flag="H">
+                        <div class="flag-led"></div>
+                        <div class="flag-name">H</div>
+                        <div class="flag-desc">Half-carry</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ALU Panel -->
+            <section class="panel alu-panel" id="alu-panel">
+                <div class="panel-header">
+                    <h2>ALU</h2>
+                </div>
+                <div class="alu-display">
+                    <div class="alu-operand">
+                        <span class="alu-label">A</span>
+                        <span class="alu-value" id="alu-a">0x00</span>
+                    </div>
+                    <div class="alu-operation" id="alu-op">NOP</div>
+                    <div class="alu-operand">
+                        <span class="alu-label">B</span>
+                        <span class="alu-value" id="alu-b">0x00</span>
+                    </div>
+                    <div class="alu-equals">=</div>
+                    <div class="alu-result">
+                        <span class="alu-label">Result</span>
+                        <span class="alu-value result" id="alu-result">0x00</span>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- ── ROW 3: Program + Memory + Output ──── -->
+        <div class="row-3">
+            <!-- Program Listing -->
+            <section class="panel program-panel" id="program-panel">
+                <div class="panel-header">
+                    <h2>Programa</h2>
+                    <span class="program-name" id="program-name">Fibonacci</span>
+                </div>
+                <div class="program-listing" id="program-listing">
+                    <!-- Generated by JS -->
+                </div>
+            </section>
+
+            <!-- Data Memory -->
+            <section class="panel memory-panel" id="memory-panel">
+                <div class="panel-header">
+                    <h2>Memoria de Datos</h2>
+                    <div class="mem-range">
+                        <span>Mostrar:</span>
+                        <select id="mem-range-select">
+                            <option value="16">16 bytes</option>
+                            <option value="32">32 bytes</option>
+                            <option value="64">64 bytes</option>
+                            <option value="256">256 bytes</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="memory-grid" id="memory-grid">
+                    <!-- Generated by JS -->
+                </div>
+            </section>
+
+            <!-- Output Console -->
+            <section class="panel output-panel" id="output-panel">
+                <div class="panel-header">
+                    <h2>Output</h2>
+                    <button id="btn-clear-output" class="small-btn" title="Limpiar">✕</button>
+                </div>
+                <div class="output-log" id="output-log">
+                    <div class="output-empty">Esperando ejecución...</div>
+                </div>
+            </section>
+        </div>
+
+        <!-- ── ROW 4: Statistics & Process ──────────── -->
+        <div class="row-4">
+            <section class="panel stats-panel" id="stats-panel">
+                <div class="panel-header">
+                    <h2>Estadísticas</h2>
+                </div>
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-card-value" id="stat-total-cycles">0</div>
+                        <div class="stat-card-label">Ciclos Totales</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-card-value" id="stat-total-instr">0</div>
+                        <div class="stat-card-label">Instrucciones</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-card-value" id="stat-total-stalls">0</div>
+                        <div class="stat-card-label">Stalls</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-card-value" id="stat-total-flushes">0</div>
+                        <div class="stat-card-label">Flushes</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-card-value" id="stat-total-cpi">—</div>
+                        <div class="stat-card-label">CPI</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-card-value" id="stat-status">IDLE</div>
+                        <div class="stat-card-label">Estado</div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="panel process-panel" id="process-panel">
+                <div class="panel-header">
+                    <h2>Simulación del Proceso Real</h2>
+                    <span id="process-active-name" class="program-name">FIBONACCI</span>
+                </div>
+                <div class="process-content" id="process-content">
+                    <!-- Contenido dinámico desde JS -->
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- ═══════════════════════════════════════════════ -->
+    <!-- HALT OVERLAY                                    -->
+    <!-- ═══════════════════════════════════════════════ -->
+    <div class="halt-overlay hidden" id="halt-overlay">
+        <div class="halt-content">
+            <div class="halt-icon"></div>
+            <h2>HALT</h2>
+            <p>Procesador detenido en el ciclo <span id="halt-cycle">0</span></p>
+            <div style="display: flex; gap: 12px; justify-content: center; margin-top: 15px;">
+                <button id="btn-halt-dismiss" class="ctrl-btn success">Ver Estado Final</button>
+                <button id="btn-halt-reset" class="ctrl-btn primary">Reset & Reiniciar</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

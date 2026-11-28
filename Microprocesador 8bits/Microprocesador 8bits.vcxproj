@@ -70,6 +70,11 @@
     <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
   </ImportGroup>
   <PropertyGroup Label="UserMacros" />
+  <PropertyGroup Label="SystemC">
+    <SystemCRoot Condition="'$(SystemCRoot)'=='' and '$(SYSTEMC_HOME)'!=''">$(SYSTEMC_HOME)</SystemCRoot>
+    <SystemCRoot Condition="'$(SystemCRoot)'==''">C:\systemc</SystemCRoot>
+    <SystemCLibraryDir Condition="'$(SystemCLibraryDir)'==''">$(SystemCRoot)\build\src\Debug</SystemCLibraryDir>
+  </PropertyGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
     <ClCompile>
       <WarningLevel>Level3</WarningLevel>
@@ -111,10 +116,14 @@
       <PreprocessorDefinitions>_DEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <LanguageStandard>stdcpp20</LanguageStandard>
+      <AdditionalIncludeDirectories>$(SystemCRoot)\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalOptions>/vmg %(AdditionalOptions)</AdditionalOptions>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
+      <AdditionalLibraryDirectories>$(SystemCLibraryDir);%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>$(CoreLibraryDependencies);%(AdditionalDependencies);SystemC.lib;</AdditionalDependencies>
     </Link>
     <Manifest>
       <EnableSegmentHeap>true</EnableSegmentHeap>
@@ -140,11 +149,44 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClInclude Include="alu.h" />
+    <ClInclude Include="computer_top.h" />
     <ClInclude Include="config.h" />
+    <ClInclude Include="data_memory.h" />
+    <ClInclude Include="ex_stage.h" />
+    <ClInclude Include="flags_register.h" />
+    <ClInclude Include="id_stage.h" />
+    <ClInclude Include="if_stage.h" />
+    <ClInclude Include="instruction_cache.h" />
+    <ClInclude Include="isa.h" />
+    <ClInclude Include="mem_stage.h" />
+    <ClInclude Include="programs.h" />
+    <ClInclude Include="program_counter.h" />
+    <ClInclude Include="prog_compresor.h" />
+    <ClInclude Include="prog_fibonacci.h" />
+    <ClInclude Include="prog_semaforo.h" />
+    <ClInclude Include="register_file.h" />
+    <ClInclude Include="state_exporter.h" />
+    <ClInclude Include="wb_stage.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="alu.cpp" />
-    <ClCompile Include="tb_alu.cpp" />
+    <ClCompile Include="computer_top.cpp" />
+    <ClCompile Include="data_memory.cpp" />
+    <ClCompile Include="ex_stage.cpp" />
+    <ClCompile Include="flags_register.cpp" />
+    <ClCompile Include="id_stage.cpp" />
+    <ClCompile Include="if_stage.cpp" />
+    <ClCompile Include="instruction_cache.cpp" />
+    <ClCompile Include="mem_stage.cpp" />
+    <ClCompile Include="program_counter.cpp" />
+    <ClCompile Include="register_file.cpp" />
+    <ClCompile Include="sim_server.cpp" />
+    <ClCompile Include="tb_computer_top.cpp" />
+    <ClCompile Include="wb_stage.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Documentacion.md" />
+    <None Include="Documentacion_Web.md" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
