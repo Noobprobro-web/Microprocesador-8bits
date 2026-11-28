@@ -3,5 +3,5 @@
     <Platform Name="x64" />
     <Platform Name="x86" />
   </Configurations>
-  <Project Path="Microprocesador 8bits/Microprocesador 8bits.vcxproj" />
+  <Project Path="Microprocesador 8bits/Microprocesador 8bits.vcxproj" Id="6b6e7d85-b2cb-4dd4-8793-a6eb3356fed2" />
 </Solution>
